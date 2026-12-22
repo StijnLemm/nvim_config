@@ -155,7 +155,6 @@ function M.setup()
   require('snacks').setup {
     picker = {
       sources = { files = files_source(), grep = grep_source(), grep_word = grep_source() },
-      icons = { files = { enabled = false } },
       win = { input = { keys = input_keys } },
     },
   }

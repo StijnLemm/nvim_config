@@ -148,7 +148,7 @@ require('lazy').setup({
           vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, desc = desc })
         end
 
-        map('n', '<leader>hi', gs.preview_hunk_inline, 'Preview hunk inline')
+        map('n', '<leader>hi', require('inline_preview').show, 'Preview hunk inline')
         -- reset_hunk only sees unstaged hunks, so a staged hunk at the cursor is unstaged first.
         map('n', '<leader>hr', function()
           local lnum = vim.fn.line '.'
@@ -168,7 +168,7 @@ require('lazy').setup({
           gs.stage_hunk()
         end, 'Reset hunk (discard, also when staged)')
         map('v', '<leader>hr', function() gs.reset_hunk { vim.fn.line '.', vim.fn.line 'v' } end, 'Reset selection (discard)')
-        map('n', '<leader>hb', function() gs.blame_line { full = true } end, 'Blame line (full commit)')
+        map('n', '<leader>hb', require('commit_view').open_for_line, 'Blame: open the whole commit of this line')
         map('n', '<leader>tb', gs.toggle_current_line_blame, 'Toggle inline blame')
 
         -- don't override the built-in diff mode keymaps
@@ -236,9 +236,33 @@ require('lazy').setup({
   -- File browser that edits the file system like a buffer
   {
     'stevearc/oil.nvim',
-    cmd = 'Oil',
+    -- Not lazy: opening a folder must land in Oil instead of netrw.
+    lazy = false,
+    dependencies = { 'nvim-mini/mini.icons' },
     keys = { { '<leader>fb', '<cmd>Oil<cr>', desc = '[F]ile [B]rowser (Oil)' } },
-    opts = { use_icons = false },
+    opts = {},
+    init = function()
+      vim.api.nvim_create_autocmd('VimEnter', {
+        nested = true,
+        callback = function()
+          if vim.fn.argc() == 0 and vim.api.nvim_buf_get_name(0) == '' and not vim.bo.modified then
+            require('oil').open()
+          end
+        end,
+      })
+    end,
+  },
+
+  -- File and folder icons (needs a Nerd Font in the terminal); also stands in for nvim-web-devicons.
+  {
+    'nvim-mini/mini.icons',
+    opts = {},
+    init = function()
+      package.preload['nvim-web-devicons'] = function()
+        require('mini.icons').mock_nvim_web_devicons()
+        return package.loaded['nvim-web-devicons']
+      end
+    end,
   },
 
   -- Highlight other occurrences of the word under the cursor (like VS Code)
