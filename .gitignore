@@ -6,3 +6,4 @@ nvim
 spell/
 lazy-lock.json
 lua/local_settings.lua
+dbee_connections.json
