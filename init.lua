@@ -335,6 +335,9 @@ require('lazy').setup({
   -- "gc" to comment visual regions/lines
   { 'numToStr/Comment.nvim', opts = {} },
 
+  -- Closes brackets and quotes; Enter between a pair opens an indented line, like VS Code.
+  { 'windwp/nvim-autopairs', event = 'InsertEnter', opts = {} },
+
   -- Fuzzy finder for files, grep, LSP and the rest, see lua/search.lua
   {
     'folke/snacks.nvim',
@@ -709,15 +712,15 @@ require('sonarlint').setup {
   filetypes = { 'c', 'cpp' },
 }
 
--- New lines copy the indent of the line above and never continue comments
+-- Indenting comes from the filetype defaults of Neovim; new lines never continue comments.
 vim.api.nvim_create_autocmd('FileType', {
-  group = vim.api.nvim_create_augroup('PlainNewLines', { clear = true }),
-  callback = function()
+  group = vim.api.nvim_create_augroup('NewLines', { clear = true }),
+  callback = function(args)
     vim.opt_local.formatoptions:remove { 'c', 'r', 'o' }
-    vim.opt_local.autoindent = true
-    vim.opt_local.smartindent = false
-    vim.opt_local.cindent = false
-    vim.opt_local.indentexpr = ''
+    -- Matches the Microsoft style of VS Code and clang-format: flat namespaces, `case` under `switch`, one indent after `(`.
+    if args.match == 'c' or args.match == 'cpp' then
+      vim.opt_local.cinoptions = 'N-s,g0,:0,l1,j1,(s,U1,Ws,m1,E-s'
+    end
   end,
 })
 
